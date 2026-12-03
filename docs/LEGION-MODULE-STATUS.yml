@@ -9,6 +9,12 @@ status_legend:
   planned: Design or documentation only.
   blocked: Requires external permission, credentials, supported infrastructure, or human action.
 modules:
+  heretic_local_model_evaluation:
+    status: planned
+    mode: isolated_offline_model_transformation_and_evaluation
+    production_routing: false
+    upstream_archived: true
+    evidence: docs/HERETIC-INTEGRATION.md
   master_brain:
     status: implemented
     mode: bounded_issue_planning
