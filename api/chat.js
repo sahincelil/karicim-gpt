@@ -125,7 +125,7 @@ async function callGateway(messages, token, controller) {
     const output = typeof data?.choices?.[0]?.message?.content === 'string' ? data.choices[0].message.content.trim() : '';
     if (response.ok && output) return { output, model: data?.model || model, provider: 'vercel-ai-gateway', usedTools: false };
     lastError = Object.assign(new Error('AI Gateway request failed'), { status: response.ok ? 502 : response.status, data });
-    console.warn('AI Gateway model failed; trying next.', { model, status: lastError.status });
+    console.warn('AI Gateway model failed; trying next.', { model, status: lastError.status, type: data?.error?.type, message: String(data?.error?.message || '').slice(0, 300) });
   }
   throw lastError;
 }
