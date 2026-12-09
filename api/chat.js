@@ -8,6 +8,15 @@ const MAX_REQUEST_BYTES = 180000;
 const MAX_SERVER_TOOL_CALLS = 2;
 const DEFAULT_FREE_MODEL = 'openrouter/free';
 const DEFAULT_OPENAI_MODEL = 'gpt-6-astra';
+const DEFAULT_GATEWAY_MODELS = ['openai/gpt-5-nano', 'nvidia/nemotron-3.5-lightning-free'];
+
+// Vercel AI Gateway: on Vercel deployments an OIDC token is issued per request,
+// so chat works without any third-party API key (usage draws on the team's
+// AI Gateway credits; Hobby teams cannot be billed beyond their free credits).
+export function gatewayToken(req) {
+  const header = req?.headers?.['x-vercel-oidc-token'];
+  return process.env.AI_GATEWAY_API_KEY || (typeof header === 'string' && header) || process.env.VERCEL_OIDC_TOKEN || '';
+}
 
 function json(res, status, body, extra = {}) {
   securityHeaders(res);
@@ -101,6 +110,26 @@ async function callOpenRouter(messages, apiKey, controller) {
   return { output, model: data?.model || models[0], provider: 'openrouter', usedTools: true };
 }
 
+async function callGateway(messages, token, controller) {
+  const models = process.env.AI_GATEWAY_MODEL ? [process.env.AI_GATEWAY_MODEL, ...DEFAULT_GATEWAY_MODELS] : DEFAULT_GATEWAY_MODELS;
+  const working = [{ role: 'system', content: await systemPrompt() }, ...messages];
+  let lastError;
+  for (const model of [...new Set(models)]) {
+    const response = await fetch('https://ai-gateway.vercel.sh/v1/chat/completions', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({ model, messages: working, max_tokens: MAX_OUTPUT_TOKENS }),
+      signal: controller.signal
+    });
+    const data = await response.json().catch(() => ({}));
+    const output = typeof data?.choices?.[0]?.message?.content === 'string' ? data.choices[0].message.content.trim() : '';
+    if (response.ok && output) return { output, model: data?.model || model, provider: 'vercel-ai-gateway', usedTools: false };
+    lastError = Object.assign(new Error('AI Gateway request failed'), { status: response.ok ? 502 : response.status, data });
+    console.warn('AI Gateway model failed; trying next.', { model, status: lastError.status });
+  }
+  throw lastError;
+}
+
 async function callXai(messages, apiKey, controller) {
   const working = [{ role: 'system', content: await systemPrompt() }, ...messages];
   const response = await fetch('https://api.x.ai/v1/responses', {
@@ -117,7 +146,7 @@ async function callXai(messages, apiKey, controller) {
   return { output: output.trim(), model: 'grok-4.6', provider: 'xai', usedTools: true };
 }
 
-async function callWithAutoFallback(messages, controller) {
+async function callWithAutoFallback(messages, controller, req) {
   if (process.env.OPENAI_API_KEY) {
     try {
       return await callOpenAI(messages, process.env.OPENAI_API_KEY, controller);
@@ -128,6 +157,8 @@ async function callWithAutoFallback(messages, controller) {
   }
   if (process.env.OPENROUTER_API_KEY) return callOpenRouter(messages, process.env.OPENROUTER_API_KEY, controller);
   if (process.env.XAI_API_KEY) return callXai(messages, process.env.XAI_API_KEY, controller);
+  const token = gatewayToken(req);
+  if (token) return callGateway(messages, token, controller);
   throw Object.assign(new Error('No AI provider configured'), { status: 503 });
 }
 
@@ -151,7 +182,7 @@ export default async function handler(req, res) {
   const timeout = setTimeout(() => controller.abort(), 45000);
   try {
     const result = provider === 'auto'
-      ? await callWithAutoFallback(messages, controller)
+      ? await callWithAutoFallback(messages, controller, req)
       : provider === 'openai'
         ? await callOpenAI(messages, process.env.OPENAI_API_KEY, controller)
         : provider === 'xai'
