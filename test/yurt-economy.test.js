@@ -20,7 +20,8 @@ function fixture(action = 'activate', overrides = {}, now = Date.now()) {
   return { ...input, signature, publicKeyPem };
 }
 
-test('defines hourly, daily and weekly membership credit terms', () => {
+test('defines one-time guest, hourly, daily and weekly membership credit terms', () => {
+  assert.deepEqual(MEMBERSHIP_PLANS.guest, { id: 'guest', label: 'Misafir', credits: 0, durationHours: 24 });
   assert.deepEqual(MEMBERSHIP_PLANS.hourly, { id: 'hourly', label: 'Saatlik', credits: 1, durationHours: 1 });
   assert.deepEqual(MEMBERSHIP_PLANS.daily, { id: 'daily', label: 'Günlük', credits: 6, durationHours: 24 });
   assert.deepEqual(MEMBERSHIP_PLANS.weekly, { id: 'weekly', label: 'Haftalık', credits: 30, durationHours: 168 });
@@ -31,6 +32,8 @@ test('verifies signed balance and membership requests', () => {
   assert.equal(verifyEconomyAction(balance, balance.publicKeyPem).action, 'balance');
   const membership = fixture();
   assert.equal(verifyEconomyAction(membership, membership.publicKeyPem).planId, 'daily');
+  const guest = fixture('activate', { planId: 'guest' });
+  assert.equal(verifyEconomyAction(guest, guest.publicKeyPem).planId, 'guest');
 });
 
 test('rejects missing owner consent, unsupported plans, tampering and stale requests', () => {
