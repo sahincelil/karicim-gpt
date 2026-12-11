@@ -2,6 +2,23 @@ const $ = (selector) => document.querySelector(selector);
 const registryState = $('#registry-state');
 const registryStatus = $('#registry-status');
 
+async function refreshPhysicalStatus() {
+  const state = $('#physical-state');
+  const status = $('#physical-status');
+  try {
+    const response = await fetch('/api/physical', { headers: { Accept: 'application/json' } });
+    const data = await response.json();
+    if (!response.ok || !data.ok) throw new Error(data.error || 'Fiziksel görev servisi kullanılamıyor');
+    state.textContent = data.enabled ? 'Yapılandırma hazır' : 'Kurulum gerekli';
+    state.className = data.enabled ? 'big ok' : 'big warn';
+    status.textContent = 'İnsan onayı zorunlu · donanım kontrolü kapalı · canlı ödeme kapalı';
+  } catch {
+    state.textContent = 'Kurulum gerekli';
+    state.className = 'big warn';
+    status.textContent = 'Supabase ve görev geçidi sunucu ortamında yapılandırılmalı.';
+  }
+}
+
 async function refreshIpfsStatus() {
   const state = $('#ipfs-state');
   const status = $('#ipfs-status');
@@ -119,3 +136,4 @@ $('#search-form').addEventListener('submit', async (event) => {
 
 refreshStatus();
 refreshIpfsStatus();
+refreshPhysicalStatus();
