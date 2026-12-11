@@ -4,6 +4,8 @@ import path from 'node:path';
 import { mkdir } from 'node:fs/promises';
 import { createHelia } from 'helia';
 import { unixfs } from '@helia/unixfs';
+import { CID } from 'multiformats/cid';
+import { announcePinnedCid, discoverCidProviders } from './routing.mjs';
 import { FsBlockstore } from 'blockstore-fs';
 import { LevelDatastore } from 'datastore-level';
 import { sanitizePublicAgentRecord } from './records.mjs';
@@ -88,15 +90,36 @@ const server = http.createServer(async (req, res) => {
       connectedPeers: Array.isArray(peers) ? peers.length : 0,
       persistentBlockstore: true,
       persistentDatastore: true,
+      routing: { provide: typeof helia.routing?.provide === 'function', findProviders: typeof helia.routing?.findProviders === 'function' },
       timestamp: new Date().toISOString()
     });
   }
-  if (req.method !== 'POST' || url.pathname !== '/pin') return send(res, 404, { ok: false, error: 'Not found.' });
+  const pinRoute = req.method === 'POST' && url.pathname === '/pin';
+  const provideRoute = req.method === 'POST' && url.pathname === '/provide';
+  const providersRoute = req.method === 'GET' && url.pathname === '/providers';
+  if (!pinRoute && !provideRoute && !providersRoute) return send(res, 404, { ok: false, error: 'Not found.' });
   if (!rateAllowed(req)) return send(res, 429, { ok: false, error: 'Rate limit.' });
   if (!allowed(req)) return send(res, 401, { ok: false, error: 'Unauthorized.' });
+
+  if (providersRoute) {
+    try {
+      const cid = String(url.searchParams.get('cid') || '');
+      const rawLimit = Number(url.searchParams.get('limit') || 25);
+      const limit = Number.isSafeInteger(rawLimit) ? Math.min(50, Math.max(1, rawLimit)) : 25;
+      const result = await discoverCidProviders(helia, cid, { parseCid: CID.parse, limit });
+      return send(res, 200, { ok: true, ...result });
+    } catch (error) { return send(res, error.status || 400, { ok: false, error: error?.message || 'Provider lookup failed.' }); }
+  }
+
   let input;
   try { input = await readJson(req); }
   catch (error) { return send(res, error.status || 400, { ok: false, error: error.message }); }
+  if (provideRoute) {
+    try {
+      const result = await announcePinnedCid(helia, input.cid, { parseCid: CID.parse });
+      return send(res, 200, { ok: true, ...result, note: 'The configured Helia routing layer accepted the provider announcement; public reachability still requires independent peer verification.' });
+    } catch (error) { return send(res, error.status || 400, { ok: false, error: error?.message || 'Provider announcement failed.' }); }
+  }
   try {
     const record = sanitizePublicAgentRecord(input.record);
     const bytes = new TextEncoder().encode(JSON.stringify(record));
