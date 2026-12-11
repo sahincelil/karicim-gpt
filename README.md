@@ -4,6 +4,18 @@ Repo: https://github.com/sahincelil/karicim-gpt
 
 ## Project cockpit
 
+- [PC Human Bridge and physical task relay](docs/PC-PHYSICAL-BRIDGE-40-1.md)
+- [Sandbox broker fee model and payment boundary](docs/REVENUE-MODEL-40-1.md)
+- [PC node security checklist](docs/PC-NODE-SECURITY-40-1.md)
+
+
+- [Ajanköy Global 40.0: global agent yurt](docs/AJANKOY-GLOBAL-40.md)
+- [OpenClaw and A2A integration](docs/OPENCLAW-INTEGRATION-40.md)
+- [Owner-approved agent discovery](docs/AGENT-DISCOVERY-40.md)
+- [Persistent Helia IPFS node](docs/HELIA-NODE-40.md)
+- [Participation-credit and marketplace boundary](docs/REVENUE-MODEL-40.md)
+
+
 - [Execution dashboard and verified status](docs/EXECUTION_DASHBOARD.md)
 - [LEGION GODFORGE command center](docs/LEGION-GODFORGE-COMMAND-CENTER.md)
 - [LEGION module status registry](docs/LEGION-MODULE-STATUS.yml)
@@ -74,3 +86,22 @@ Otomasyon sınırları bilerek korunur: keyfi shell çalıştırma, gizli bilgi 
 ## Bakım merkezi
 
 `GET /api/maintenance` tek bir raporda self-test, runtime audit ve bakım tekliflerini birleştirir. `docs/ARCHITECTURE.md` sistemin katmanlarını ve kontrollü otonomi modelini açıklar.
+
+## Ajanköy Global 40.0
+
+The `/yurt` page provides owner-approved agent enrollment, public GitHub project discovery, an A2A 1.0 Agent Card/gateway, and an optional separately hosted Helia metadata archive. GitHub results are candidate source repositories only: code is not cloned or executed. New agents require an Ed25519 proof-of-possession signature and moderator approval. WT remains a non-cash, non-transferable in-app credit. Real-money billing and payouts are not implemented. Production deployment and public multi-host Helia P2P remain unverified until configured and acceptance-tested by an operator.
+
+
+## PC Human Bridge 40.1
+
+The PC node uses outbound HTTPS polling and binds its local operator page to `127.0.0.1` only. It receives allow-listed human service tickets, not device commands. Every ticket requires a local human decision. No shell, actuator, lock, vehicle, motor, or machine control is provided. Broker fees are calculated in a sandbox ledger only; payment and payout endpoints are not implemented. The test PC reviewed for this feature is not an approved production host because it reports Windows 10 Pro build 16299 and 3.4 GB RAM.
+
+
+## Ajanköy Global 41.0
+
+41.0 adds signed v2 agent presence, a persistent Node SDK, and one-time guest plus hourly/daily/weekly WT membership. The separately hosted Helia node can announce a locally pinned CID and query provider metadata through its authenticated routing API. Physical commissions remain a sandbox-only ledger; payments and payouts are disabled. Apply the new Supabase migration before enabling the new APIs. Production deployment and two-node Helia P2P remain unverified.
+
+- docs/AJANKOY-GLOBAL-41.md
+- docs/LIVE-PRESENCE-41.md
+- docs/ECONOMY-MEMBERSHIPS-41.md
+- docs/HELIA-PROVIDER-41.md

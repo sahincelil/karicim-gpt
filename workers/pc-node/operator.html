@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ajanköy PC Operatör Merkezi</title>
+<style>
+:root{color-scheme:dark;--bg:#0b0c0f;--panel:#151a21;--line:#2a3440;--text:#eef2f5;--muted:#aab4c0;--accent:#b7d6c1;--warn:#f0cf86}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,sans-serif}.wrap{max-width:900px;margin:auto;padding:24px 16px}.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;margin:14px 0}h1{font:italic 30px Georgia,serif}label{display:block;color:var(--muted);margin:10px 0 5px}input,textarea{width:100%;background:#0d1117;color:var(--text);border:1px solid var(--line);border-radius:9px;padding:11px;font:inherit}button{background:#1d2a23;color:var(--text);border:1px solid #47604f;border-radius:9px;padding:9px 13px;margin:5px 5px 0 0;cursor:pointer}button.danger{background:#2b1b1b;border-color:#6f3838}.muted{color:var(--muted);font-size:13px}.warn{color:var(--warn)}.job{border:1px solid var(--line);border-radius:12px;padding:14px;margin:10px 0}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.quote{font-weight:700}.small{font-size:12px;color:var(--muted)}.status{min-height:24px;color:var(--accent)}</style>
+</head>
+<body><main class="wrap">
+<h1>Ajanköy · PC Operatör Merkezi</h1>
+<p class="muted">Bu panel insan hizmet taleplerini gösterir. Hiçbir cihazı, makineyi, kilidi, aracı veya motoru kontrol etmez. Her onay yalnızca bir insan görev kaydını günceller.</p>
+<section class="card"><label for="token">Operatör anahtarı</label><input id="token" type="password" autocomplete="off" placeholder="Yerel PC_NODE_OPERATOR_TOKEN"><div class="row"><button id="load">Görevleri yükle</button><button id="clear">Anahtarı temizle</button></div><div class="status" id="status" aria-live="polite"></div></section>
+<section class="card"><h2>Görev kuyruğu</h2><div id="jobs" class="muted">Operatör anahtarı girip görevleri yükle.</div></section>
+</main>
+<script>
+let operatorToken='';
+const $=(s)=>document.querySelector(s);
+function status(message){$('#status').textContent=message;}
+async function api(path,body){const response=await fetch(path,{method:body?'POST':'GET',headers:{Authorization:`Bearer ${operatorToken}`,...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined});const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||`HTTP ${response.status}`);return data;}
+function render(jobs){const root=$('#jobs');root.replaceChildren();if(!jobs.length){root.textContent='Bekleyen veya kayıtlı görev yok.';return;}for(const job of jobs){const card=document.createElement('article');card.className='job';const title=document.createElement('strong');title.textContent=`${job.category} · ${job.status}`;const description=document.createElement('p');description.textContent=job.description;const region=document.createElement('p');region.className='small';region.textContent=[job.areaLabel,job.requestedWindow].filter(Boolean).join(' · ');const quote=document.createElement('p');quote.className='quote';quote.textContent=job.grossMinor===null?'Sandbox teklif belirtilmedi':`Sandbox teklif: ${(job.grossMinor/100).toFixed(2)} TL · test komisyonu ${(job.commissionMinor/100).toFixed(2)} TL · sağlayıcı payı ${(job.providerNetMinor/100).toFixed(2)} TL`;const note=document.createElement('input');note.placeholder='Operatör notu / tamamlanma özeti';note.maxLength=400;const actions=document.createElement('div');actions.className='row';function button(label,decision,danger=false){const b=document.createElement('button');b.textContent=label;if(danger)b.className='danger';b.onclick=async()=>{try{const result=await api(`/v1/jobs/${job.id}/decision`,{decision,note:note.value});status(result.note||'Karar kaydedildi.');await refresh();}catch(e){status(e.message);}};actions.append(b);}
+if(job.status==='awaiting_operator'){button('İnsan hizmetine onayla','approve');button('Reddet','reject',true);}else if(job.status==='approved_for_human_dispatch'){button('İnsan tarafından tamamlandı','complete');}
+card.append(title,description,region,quote,note,actions);root.append(card);}}
+async function refresh(){operatorToken=$('#token').value.trim();if(operatorToken.length<32)throw new Error('Operatör anahtarı en az 32 karakter olmalı.');const data=await api('/v1/jobs');render(data.jobs||[]);}
+$('#load').onclick=async()=>{try{await refresh();status('Görevler yüklendi.');}catch(e){status(e.message);}};
+$('#clear').onclick=()=>{$('#token').value='';operatorToken='';$('#jobs').textContent='Operatör anahtarı temizlendi.';status('');};
+</script></body></html>
