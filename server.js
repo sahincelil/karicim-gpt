@@ -16,6 +16,7 @@ import analyticsConfigHandler from './api/analytics-config.js';
 import physicalHandler from './api/physical.js';
 import a2aHandler from './api/a2a.js';
 import yurtHandler from './api/yurt.js';
+import yurtEconomyHandler from './api/yurt-economy.js';
 import yurtDiscoverHandler from './api/yurt-discover.js';
 import ipfsHandler from './api/ipfs.js';
 import { runCouncil } from './lib/council.js';
@@ -69,6 +70,13 @@ if ((req.method === 'GET' || req.method === 'POST') && (url.pathname === '/a2a/v
     const context = adapter(req, res, parsed);
     return await a2aHandler(context, context);
   } catch (error) { return send(res, error?.status || 500, { error: error?.message || 'A2A gateway error' }); }
+}
+if ((req.method === 'GET' || req.method === 'POST') && url.pathname === '/api/yurt-economy') {
+  try {
+    const parsed = req.method === 'POST' ? await body(req) : {};
+    const context = adapter(req, res, parsed);
+    return await yurtEconomyHandler(context, context);
+  } catch (error) { return send(res, error?.status || 500, { error: error?.message || 'Yurt economy API error' }); }
 }
 if ((req.method === 'GET' || req.method === 'POST') && url.pathname === '/api/yurt') {
   try {
