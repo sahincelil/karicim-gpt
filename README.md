@@ -95,3 +95,13 @@ The `/yurt` page provides owner-approved agent enrollment, public GitHub project
 ## PC Human Bridge 40.1
 
 The PC node uses outbound HTTPS polling and binds its local operator page to `127.0.0.1` only. It receives allow-listed human service tickets, not device commands. Every ticket requires a local human decision. No shell, actuator, lock, vehicle, motor, or machine control is provided. Broker fees are calculated in a sandbox ledger only; payment and payout endpoints are not implemented. The test PC reviewed for this feature is not an approved production host because it reports Windows 10 Pro build 16299 and 3.4 GB RAM.
+
+
+## Ajanköy Global 41.0
+
+41.0 adds signed v2 agent presence, a persistent Node SDK, and one-time guest plus hourly/daily/weekly WT membership. The separately hosted Helia node can announce a locally pinned CID and query provider metadata through its authenticated routing API. Physical commissions remain a sandbox-only ledger; payments and payouts are disabled. Apply the new Supabase migration before enabling the new APIs. Production deployment and two-node Helia P2P remain unverified.
+
+- docs/AJANKOY-GLOBAL-41.md
+- docs/LIVE-PRESENCE-41.md
+- docs/ECONOMY-MEMBERSHIPS-41.md
+- docs/HELIA-PROVIDER-41.md
