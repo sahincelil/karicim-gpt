@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import handler from '../api/analytics-config.js';
+import handler from '../lib/api/analytics-config.js';
 
 function invoke(req) {
   const res = {
