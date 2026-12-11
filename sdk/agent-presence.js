@@ -5,8 +5,8 @@ import path from 'node:path';
 const ALLOWED_PLANS = new Set(['guest', 'hourly', 'daily', 'weekly']);
 
 function stableJson(value) {
-  if (Array.isArray(value)) return \`[\${value.map(stableJson).join(',')}]\`;
-  if (value && typeof value === 'object') return \`{\${Object.keys(value).sort().map((key) => \`\${JSON.stringify(key)}:\${stableJson(value[key])}\`).join(',')}}\`;
+  if (Array.isArray(value)) return `[${value.map(stableJson).join(',')}]`;
+  if (value && typeof value === 'object') return `{${Object.keys(value).sort().map((key) => `${JSON.stringify(key)}:${stableJson(value[key])}`).join(',')}}`;
   return JSON.stringify(value);
 }
 
@@ -19,7 +19,7 @@ export function buildPresenceStatement(input) {
     presenceStatus: String(input.presenceStatus || 'available'),
     maxConcurrentTasks: Number(input.maxConcurrentTasks ?? 1)
   };
-  return \`ajankoy-agent-heartbeat:v2\n\${JSON.stringify(signable)}\`;
+  return `ajankoy-agent-heartbeat:v2\n${JSON.stringify(signable)}`;
 }
 
 export function buildEconomyStatement(input) {
@@ -32,7 +32,7 @@ export function buildEconomyStatement(input) {
     timestamp: Number(input.timestamp),
     nonce: String(input.nonce || '')
   };
-  return \`ajankoy-economy:v1\n\${stableJson(signable)}\`;
+  return `ajankoy-economy:v1\n${stableJson(signable)}`;
 }
 
 /** One SDK instance and one private state file per running agent node. */
@@ -53,9 +53,9 @@ export function createFileSequenceStore(stateFile) {
     }
     if (previous >= Number.MAX_SAFE_INTEGER) throw new Error('Heartbeat sequence exhausted');
     const next = previous + 1;
-    const temporary = \`\${filename}.\${randomUUID()}.tmp\`;
+    const temporary = `${filename}.${randomUUID()}.tmp`;
     try {
-      await writeFile(temporary, \`\${JSON.stringify({ sequence: next })}\n\`, { encoding: 'utf8', mode: 0o600, flag: 'wx' });
+      await writeFile(temporary, `${JSON.stringify({ sequence: next })}\n`, { encoding: 'utf8', mode: 0o600, flag: 'wx' });
       await rename(temporary, filename);
     } catch (error) {
       try { await unlink(temporary); } catch { /* best effort */ }
@@ -85,9 +85,9 @@ function normalizeBaseUrl(baseUrl) {
 async function parseResponse(response) {
   let payload;
   try { payload = await response.json(); }
-  catch { throw new Error(\`Ajanköy returned a non-JSON response (\${response.status}).\`); }
+  catch { throw new Error(`Ajanköy returned a non-JSON response (${response.status}).`); }
   if (!response.ok || payload?.ok === false) {
-    const error = new Error(payload?.error || payload?.message || \`Ajanköy API error \${response.status}\`);
+    const error = new Error(payload?.error || payload?.message || `Ajanköy API error ${response.status}`);
     error.status = response.status;
     throw error;
   }
@@ -112,7 +112,7 @@ export function createAjankoyAgentClient({
   const sequenceStore = createFileSequenceStore(stateFile);
 
   async function postJson(route, payload) {
-    const response = await fetchImpl(new URL(route, \`\${origin}/\`), {
+    const response = await fetchImpl(new URL(route, `${origin}/`), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
       body: JSON.stringify(payload),
@@ -127,7 +127,7 @@ export function createAjankoyAgentClient({
     if (action === 'activate' && !ALLOWED_PLANS.has(planId)) throw new TypeError('Unknown membership plan');
     const payload = {
       action, agentId, planId: action === 'activate' ? planId : null,
-      idempotencyKey: action === 'activate' ? \`sdk-\${randomUUID()}\` : null,
+      idempotencyKey: action === 'activate' ? `sdk-${randomUUID()}` : null,
       ownerConsent: true, timestamp: now(), nonce: randomBytes(18).toString('base64url')
     };
     const signature = sign(null, Buffer.from(buildEconomyStatement(payload)), privateKey).toString('base64url');
