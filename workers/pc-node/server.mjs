@@ -87,13 +87,28 @@ async function cloudCall(payload) {
 }
 async function pollOnce() {
   if (!cloudUrl) return;
+  // Retry an acknowledgement if the previous HTTPS report failed after the local copy was saved.
+  for (const job of jobs.values()) {
+    if (job.status === 'awaiting_operator' && job.cloudStatus === 'claimed') {
+      try {
+        await cloudCall({ action: 'report', taskId: job.id, workerId, status: 'received' });
+        job.cloudStatus = 'awaiting_operator';
+        await persist();
+      } catch (error) {
+        console.warn('Physical task acknowledgement will retry:', error.message);
+      }
+    }
+  }
   try {
     const claimed = await cloudCall({ action: 'claim', workerId });
     if (!claimed.task?.id || jobs.has(claimed.task.id)) return;
     const job = normalizeCloudTask(claimed.task, workerId);
+    job.cloudStatus = 'claimed';
     jobs.set(job.id, job);
     await persist();
     await cloudCall({ action: 'report', taskId: job.id, workerId, status: 'received' });
+    job.cloudStatus = 'awaiting_operator';
+    await persist();
     console.log(`Queued human-review ticket ${job.id}`);
   } catch (error) {
     console.warn('Physical task poll skipped:', error.message);
@@ -102,6 +117,7 @@ async function pollOnce() {
 async function reportDecision(job, decision, note) {
   const cloudStatus = decision === 'approve' ? 'approved' : decision === 'reject' ? 'rejected' : 'completed';
   if (cloudUrl) await cloudCall({ action: 'report', taskId: job.id, workerId, status: cloudStatus, note });
+  job.cloudStatus = cloudStatus === 'approved' ? 'approved_for_human_dispatch' : cloudStatus === 'rejected' ? 'rejected' : 'completed';
 }
 
 const server = http.createServer(async (req, res) => {
