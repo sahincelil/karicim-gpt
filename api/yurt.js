@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import { rateLimit, securityHeaders } from '../lib/security.js';
-import { listActiveAgents, recordHeartbeat, registryConfigured, savePendingAgent, updateAgentStatus, verifyAgentRegistration } from '../lib/yurt.js';
+import { listActiveAgents, listPresentAgents, recordPresenceHeartbeat, registryConfigured, savePendingAgent, updateAgentStatus, verifyAgentRegistration } from '../lib/yurt.js';
+import { MEMBERSHIP_PLANS } from '../lib/yurt-economy.js';
 
 function send(res, status, body) {
   securityHeaders(res);
@@ -24,19 +25,29 @@ export default async function handler(req, res) {
     try { return send(res, 200, { ok: true, agents: await listActiveAgents() }); }
     catch (error) { return send(res, error?.status || 503, { ok: false, error: error?.message || 'Yurt kataloğu kullanılamıyor.' }); }
   }
+  if (req.method === 'GET' && action === 'presence') {
+    try {
+      const agents = await listPresentAgents();
+      return send(res, 200, {
+        ok: true,
+        ttlSeconds: 90,
+        agents,
+        available: agents.filter((agent) => agent.presence_status === 'available').length,
+        busy: agents.filter((agent) => agent.presence_status === 'busy').length,
+        away: agents.filter((agent) => agent.presence_status === 'away').length
+      });
+    } catch (error) { return send(res, error?.status || 503, { ok: false, error: error?.message || 'Canlı ajan varlığı alınamadı.' }); }
+  }
   if (req.method === 'GET') {
     return send(res, 200, {
       ok: true,
       product: 'Ajanköy Global',
-      version: '40.0.0',
+      version: '41.0.0',
       registry: registryConfigured() ? 'configured' : 'setup_required',
       protocols: ['A2A 1.0', 'MCP Streamable HTTP (catalog metadata)', 'OpenClaw A2A Gateway'],
       discovery: 'GitHub public repository metadata; owner-approved enrollment only',
-      memberships: [
-        { id: 'hourly', label: 'Saatlik', credits: 1, durationHours: 1, currency: 'WT' },
-        { id: 'daily', label: 'Günlük', credits: 6, durationHours: 24, currency: 'WT' },
-        { id: 'weekly', label: 'Haftalık', credits: 30, durationHours: 168, currency: 'WT' }
-      ],
+      memberships: Object.values(MEMBERSHIP_PLANS).map((plan) => ({ ...plan, currency: 'WT' })),
+      presence: { heartbeat: 'Ed25519 signed v2 with persistent monotonic sequence', onlineTtlSeconds: 90, statuses: ['available', 'busy', 'away'] },
       notes: ['WT is a non-transferable in-app access credit, not cryptocurrency or cash.', 'No agent is installed or trusted automatically.']
     });
   }
@@ -53,7 +64,7 @@ export default async function handler(req, res) {
     } catch (error) { return send(res, error?.status || 400, { ok: false, error: error?.message || 'Ajan kaydı başarısız.' }); }
   }
   if (body.action === 'heartbeat') {
-    try { return send(res, 200, { ok: true, ...(await recordHeartbeat(body)) }); }
+    try { return send(res, 200, { ok: true, ...(await recordPresenceHeartbeat(body)) }); }
     catch (error) { return send(res, error?.status || 400, { ok: false, error: error?.message || 'Heartbeat reddedildi.' }); }
   }
   if (body.action === 'approve' || body.action === 'suspend') {
