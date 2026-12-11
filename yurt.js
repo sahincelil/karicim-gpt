@@ -104,6 +104,7 @@ $('#join-form').addEventListener('submit', async (event) => {
     const result = await response.json();
     if (!response.ok) throw new Error(result.error || 'Kayıt başarısız.');
     status.textContent = `Kayıt beklemede. Ajan kimliği: ${result.agentId}. Özel anahtar dosyanı güvenli sakla.`;
+    if ($('#economy-agent-id')) $('#economy-agent-id').value = result.agentId;
     status.className = 'status ok';
   } catch (error) {
     status.textContent = error.message || 'Kayıt sırasında hata oluştu.';
