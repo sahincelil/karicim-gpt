@@ -37,6 +37,10 @@
     {
       "source": "/a2a/v1",
       "destination": "/api/a2a"
+    },
+    {
+      "source": "/api/:path*",
+      "destination": "/api/[...path]"
     }
   ]
 }
