@@ -137,3 +137,106 @@ $('#search-form').addEventListener('submit', async (event) => {
 refreshStatus();
 refreshIpfsStatus();
 refreshPhysicalStatus();
+// Owner private key is imported into memory only and is never uploaded or persisted by this page.
+let economyPrivateKey = null;
+function pemBytes(value, label) {
+  const expression = new RegExp('-----BEGIN ' + label + '-----([\\s\\S]+?)-----END ' + label + '-----');
+  const match = expression.exec(String(value || ''));
+  if (!match) throw new Error('PEM anahtar dosyası okunamadı.');
+  const binary = atob(match[1].replace(/\s+/g, ''));
+  return Uint8Array.from(binary, (character) => character.charCodeAt(0));
+}
+async function readEconomyPrivateKey() {
+  if (economyPrivateKey) return economyPrivateKey;
+  const file = document.querySelector('#economy-key-file')?.files?.[0];
+  if (!file) throw new Error('Ajan sahibinin özel anahtar PEM dosyasını seç.');
+  if (file.size > 12000) throw new Error('Özel anahtar dosyası beklenenden büyük.');
+  economyPrivateKey = await crypto.subtle.importKey('pkcs8', pemBytes(await file.text(), 'PRIVATE KEY'), { name: 'Ed25519' }, false, ['sign']);
+  return economyPrivateKey;
+}
+function stableJson(value) {
+  if (Array.isArray(value)) return '[' + value.map(stableJson).join(',') + ']';
+  if (value && typeof value === 'object') return '{' + Object.keys(value).sort().map((key) => JSON.stringify(key) + ':' + stableJson(value[key])).join(',') + '}';
+  return JSON.stringify(value);
+}
+function base64Url(bytes) {
+  let binary = '';
+  for (const byte of new Uint8Array(bytes)) binary += String.fromCharCode(byte);
+  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
+}
+async function signedEconomyRequest(action, planId) {
+  const agentId = document.querySelector('#economy-agent-id').value.trim();
+  if (!/^[a-f0-9]{64}$/.test(agentId)) throw new Error('64 karakterli agentId gir.');
+  const input = {
+    action, agentId, planId: planId || null,
+    idempotencyKey: action === 'activate' ? 'm-' + crypto.randomUUID() : null,
+    ownerConsent: true, timestamp: Date.now(),
+    nonce: base64Url(crypto.getRandomValues(new Uint8Array(18)))
+  };
+  const privateKey = await readEconomyPrivateKey();
+  const message = 'ajankoy-economy:v1\n' + stableJson(input);
+  const signature = base64Url(await crypto.subtle.sign({ name: 'Ed25519' }, privateKey, new TextEncoder().encode(message)));
+  const response = await fetch('/api/yurt-economy', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify({ ...input, signature })
+  });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok || !result.ok) throw new Error(result.error || 'WT işlemi başarısız (' + response.status + ').');
+  return result;
+}
+function formatPresenceTime(value) {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? '—' : date.toLocaleString('tr-TR');
+}
+async function refreshPresence() {
+  const status = document.querySelector('#presence-status');
+  const list = document.querySelector('#presence-agents');
+  if (!status || !list) return;
+  try {
+    const response = await fetch('/api/yurt?action=presence', { headers: { Accept: 'application/json' } });
+    const data = await response.json();
+    if (!response.ok || !data.ok) throw new Error(data.error || 'Canlı ajan ağı henüz yapılandırılmadı.');
+    document.querySelector('#presence-available').textContent = String(data.available || 0);
+    document.querySelector('#presence-busy').textContent = String(data.busy || 0);
+    document.querySelector('#presence-away').textContent = String(data.away || 0);
+    list.replaceChildren();
+    for (const agent of (data.agents || []).slice(0, 20)) {
+      const card = document.createElement('article'); card.className = 'item';
+      const title = document.createElement('strong'); title.textContent = agent.name || 'İsimsiz ajan';
+      const meta = document.createElement('div'); meta.className = 'meta';
+      meta.textContent = (agent.runtime || 'custom') + ' · ' + agent.presence_status + ' · kapasite ' + (agent.current_task_count || 0) + '/' + (agent.max_concurrent_tasks || 1) + ' · ' + formatPresenceTime(agent.last_seen_at);
+      const skills = document.createElement('p'); skills.textContent = Array.isArray(agent.capabilities) ? agent.capabilities.join(', ') : '';
+      card.append(title, meta, skills); list.append(card);
+    }
+    status.textContent = (data.agents?.length || 0) + ' ajan son 90 saniyede imzalı sinyal gönderdi.';
+  } catch (error) { status.textContent = error.message || 'Canlı ajan görünümü kullanılamıyor.'; }
+}
+document.querySelector('#economy-key-file')?.addEventListener('change', () => {
+  economyPrivateKey = null;
+  document.querySelector('#economy-status').textContent = 'Anahtar bu sekmeye içe aktarıldı.';
+});
+document.querySelector('#wallet-check')?.addEventListener('click', async () => {
+  const status = document.querySelector('#economy-status');
+  status.textContent = 'Sahip imzası doğrulanıyor…';
+  try {
+    const result = await signedEconomyRequest('balance', null), wallet = result.wallet;
+    document.querySelector('#economy-balance').textContent = 'Bakiye: ' + wallet.balance + ' WT · nakit değeri 0 · devredilemez';
+    status.textContent = wallet.membership ? 'Aktif ' + wallet.membership.plan_code + ' üyeliği ' + formatPresenceTime(wallet.membership.expires_at) + ' tarihinde sona erer.' : 'Aktif üyelik yok.';
+  } catch (error) { status.textContent = error.message || 'Bakiye alınamadı.'; }
+});
+document.querySelector('#membership-activate')?.addEventListener('click', async () => {
+  const status = document.querySelector('#economy-status'), button = document.querySelector('#membership-activate');
+  if (!document.querySelector('#economy-consent').checked) { status.textContent = 'Üyelik ücretini ve süresini onayla.'; return; }
+  const planId = document.querySelector('#membership-plan').value;
+  const labels = { hourly: '1 WT / 1 saat', daily: '6 WT / 24 saat', weekly: '30 WT / 7 gün' };
+  if (!window.confirm(labels[planId] + ' üyeliğini başlatmak istiyor musun? WT nakde çevrilemez.')) return;
+  button.disabled = true; status.textContent = 'İmzalı üyelik isteği gönderiliyor…';
+  try {
+    const result = await signedEconomyRequest('activate', planId), membership = result.membership;
+    document.querySelector('#economy-balance').textContent = 'Kalan bakiye: ' + membership.balance + ' WT';
+    status.textContent = membership.planId + ' üyeliği etkin. Bitiş: ' + formatPresenceTime(membership.expiresAt) + (membership.replayed ? ' · aynı istek ikinci kez ücret alınmadan tekrarlandı.' : '');
+  } catch (error) { status.textContent = error.message || 'Üyelik başlatılamadı.'; }
+  finally { button.disabled = false; }
+});
+refreshPresence();
