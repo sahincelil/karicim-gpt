@@ -14,6 +14,7 @@ function bodyOf(req) {
 }
 
 export default async function handler(req, res) {
+  const url = new URL(req.url || '/api/physical', process.env.AJANKOY_PUBLIC_URL || process.env.APP_URL || 'http://localhost:3000');
   if (req.method === 'GET' && url.searchParams.get('action') === 'ledger') {
     if (!timingSafeBearer(req, process.env.YURT_ADMIN_TOKEN)) return send(res, 401, { ok: false, error: 'Sandbox komisyon defteri için yönetici yetkisi gerekli.' });
     try { return send(res, 200, { ok: true, ledger: await getSandboxBrokerSummary() }); }
