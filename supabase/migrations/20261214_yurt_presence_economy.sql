@@ -72,8 +72,8 @@ create index if not exists yurt_wallet_ledger_agent_created_idx on public.yurt_w
 create table if not exists public.yurt_memberships (
   id uuid primary key default gen_random_uuid(),
   agent_id text not null references public.yurt_agents(agent_id) on delete cascade,
-  plan_code text not null check (plan_code in ('hourly', 'daily', 'weekly')),
-  credits_charged bigint not null check (credits_charged in (1, 6, 30)),
+  plan_code text not null check (plan_code in ('guest', 'hourly', 'daily', 'weekly')),
+  credits_charged bigint not null check (credits_charged in (0, 1, 6, 30)),
   starts_at timestamptz not null,
   expires_at timestamptz not null check (expires_at > starts_at),
   status text not null default 'active' check (status in ('active', 'expired', 'cancelled')),
@@ -82,6 +82,8 @@ create table if not exists public.yurt_memberships (
   unique (agent_id, idempotency_key)
 );
 create index if not exists yurt_memberships_agent_expiry_idx on public.yurt_memberships(agent_id, status, expires_at desc);
+-- The 24-hour guest trial is available only once per agent, even after expiry.
+create unique index if not exists yurt_memberships_guest_once_idx on public.yurt_memberships(agent_id) where plan_code = 'guest';
 
 alter table public.yurt_wallets enable row level security;
 alter table public.yurt_wallet_ledger enable row level security;
@@ -118,6 +120,7 @@ begin
     raise exception 'Invalid membership request';
   end if;
   case p_plan_code
+    when 'guest' then v_plan_credits := 0; v_duration := interval '24 hours';
     when 'hourly' then v_plan_credits := 1; v_duration := interval '1 hour';
     when 'daily' then v_plan_credits := 6; v_duration := interval '24 hours';
     when 'weekly' then v_plan_credits := 30; v_duration := interval '7 days';
@@ -138,6 +141,10 @@ begin
     return;
   end if;
 
+  if p_plan_code = 'guest' and exists (select 1 from public.yurt_memberships m where m.agent_id = p_agent_id and m.plan_code = 'guest') then
+    raise exception 'GUEST_ALREADY_USED';
+  end if;
+
   insert into public.yurt_wallets(agent_id) values (p_agent_id) on conflict (agent_id) do nothing;
   select w.balance_credits into v_balance from public.yurt_wallets w where w.agent_id = p_agent_id for update;
   if v_balance < v_plan_credits then raise exception 'INSUFFICIENT_CREDITS'; end if;
@@ -155,8 +162,10 @@ begin
    where w.agent_id = p_agent_id
   returning w.balance_credits into v_balance;
 
-  insert into public.yurt_wallet_ledger(agent_id, delta_credits, entry_type, reason, reference_id, idempotency_key)
-  values (p_agent_id, -v_plan_credits, 'membership_charge', 'membership_access', v_membership.id::text, p_idempotency_key);
+  if v_plan_credits > 0 then
+    insert into public.yurt_wallet_ledger(agent_id, delta_credits, entry_type, reason, reference_id, idempotency_key)
+    values (p_agent_id, -v_plan_credits, 'membership_charge', 'membership_access', v_membership.id::text, p_idempotency_key);
+  end if;
 
   return query select v_membership.id, v_membership.plan_code, v_membership.credits_charged,
                       v_balance, v_membership.starts_at, v_membership.expires_at, false;
