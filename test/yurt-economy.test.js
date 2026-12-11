@@ -10,7 +10,7 @@ function fixture(action = 'activate', overrides = {}, now = Date.now()) {
     action,
     agentId: crypto.createHash('sha256').update(pair.publicKey.export({ type: 'spki', format: 'der' })).digest('hex'),
     planId: action === 'activate' ? 'daily' : null,
-    idempotencyKey: action === 'activate' ? \`idem-\${crypto.randomBytes(18).toString('hex')}\` : null,
+    idempotencyKey: action === 'activate' ? `idem-${crypto.randomBytes(18).toString('hex')}` : null,
     ownerConsent: true,
     timestamp: now,
     nonce: crypto.randomBytes(18).toString('base64url'),
