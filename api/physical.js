@@ -1,5 +1,5 @@
 import { rateLimit, securityHeaders } from '../lib/security.js';
-import { claimPhysicalTask, createPhysicalTask, reportPhysicalTask, timingSafeBearer } from '../lib/physical.js';
+import { claimPhysicalTask, createPhysicalTask, getSandboxBrokerSummary, reportPhysicalTask, timingSafeBearer } from '../lib/physical.js';
 
 function send(res, status, body) {
   securityHeaders(res);
@@ -14,6 +14,11 @@ function bodyOf(req) {
 }
 
 export default async function handler(req, res) {
+  if (req.method === 'GET' && url.searchParams.get('action') === 'ledger') {
+    if (!timingSafeBearer(req, process.env.YURT_ADMIN_TOKEN)) return send(res, 401, { ok: false, error: 'Sandbox komisyon defteri için yönetici yetkisi gerekli.' });
+    try { return send(res, 200, { ok: true, ledger: await getSandboxBrokerSummary() }); }
+    catch (error) { return send(res, error?.status || 503, { ok: false, error: error?.message || 'Sandbox komisyon defteri okunamadı.' }); }
+  }
   if (req.method === 'GET') {
     return send(res, 200, {
       ok: true,
