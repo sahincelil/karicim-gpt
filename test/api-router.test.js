@@ -45,11 +45,9 @@ test('catch-all router returns a bounded 404 for unknown routes', async () => {
 test('local server imports all migrated API modules from lib/api', async () => {
   const { readFile } = await import('node:fs/promises');
   const source = await readFile(new URL('../server.js', import.meta.url), 'utf8');
-  for (const route of expectedRoutes) {
+  const localServerRoutes = expectedRoutes.filter((route) => route !== '/api/health');
+  for (const route of localServerRoutes) {
     const name = route.slice('/api/'.length);
-    assert.ok(
-      source.includes(`./lib/api/${name}.js`) || !['health'].includes(name),
-      `server import missing migrated route: ${name}`
-    );
+    assert.ok(source.includes(`./lib/api/${name}.js`), `server import missing migrated route: ${name}`);
   }
 });
