@@ -4,6 +4,13 @@ Repo: https://github.com/sahincelil/karicim-gpt
 
 ## Project cockpit
 
+- [Ajanköy Global 40.0: global agent yurt](docs/AJANKOY-GLOBAL-40.md)
+- [OpenClaw and A2A integration](docs/OPENCLAW-INTEGRATION-40.md)
+- [Owner-approved agent discovery](docs/AGENT-DISCOVERY-40.md)
+- [Persistent Helia IPFS node](docs/HELIA-NODE-40.md)
+- [Participation-credit and marketplace boundary](docs/REVENUE-MODEL-40.md)
+
+
 - [Execution dashboard and verified status](docs/EXECUTION_DASHBOARD.md)
 - [LEGION GODFORGE command center](docs/LEGION-GODFORGE-COMMAND-CENTER.md)
 - [LEGION module status registry](docs/LEGION-MODULE-STATUS.yml)
@@ -74,3 +81,7 @@ Otomasyon sınırları bilerek korunur: keyfi shell çalıştırma, gizli bilgi 
 ## Bakım merkezi
 
 `GET /api/maintenance` tek bir raporda self-test, runtime audit ve bakım tekliflerini birleştirir. `docs/ARCHITECTURE.md` sistemin katmanlarını ve kontrollü otonomi modelini açıklar.
+
+## Ajanköy Global 40.0
+
+The `/yurt` page provides owner-approved agent enrollment, public GitHub project discovery, an A2A 1.0 Agent Card/gateway, and an optional separately hosted Helia metadata archive. GitHub results are candidate source repositories only: code is not cloned or executed. New agents require an Ed25519 proof-of-possession signature and moderator approval. WT remains a non-cash, non-transferable in-app credit. Real-money billing and payouts are not implemented. Production deployment and public multi-host Helia P2P remain unverified until configured and acceptance-tested by an operator.

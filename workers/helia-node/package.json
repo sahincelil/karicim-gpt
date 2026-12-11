@@ -1,0 +1,16 @@
+{
+  "name": "ajankoy-helia-node",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "start": "node server.mjs",
+    "check": "node --check server.mjs"
+  },
+  "dependencies": {
+    "@helia/unixfs": "8.0.9",
+    "blockstore-fs": "4.0.1",
+    "datastore-level": "13.0.1",
+    "helia": "7.2.0"
+  }
+}
