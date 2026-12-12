@@ -2,10 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { generateKeyPairSync, sign } from 'node:crypto';
 import { createDirectoryApi } from '../src/directory.js';
-import { stableJson } from '../src/identity.js';
+import { stableJson, registrationPayload } from '../src/identity.js';
 
 function response(){return {writeHead(status){this.status=status;},end(raw){this.body=JSON.parse(raw);}}}
-function signed({privateKey,publicKey,manifest}){const publicKeyPem=publicKey.export({type:'spki',format:'pem'});const payload=stableJson({manifest,publicKey:publicKeyPem});return {publicKey:publicKeyPem,ownerSignature:sign(null,Buffer.from(payload),privateKey).toString('base64')};}
+function signed({privateKey,publicKey,manifest}){const publicKeyPem=publicKey.export({type:'spki',format:'pem'});const payload=registrationPayload(manifest,publicKeyPem);return {publicKey:publicKeyPem,ownerSignature:sign(null,Buffer.from(payload),privateKey).toString('base64')};}
 
 test('signed registration and replay-protected heartbeat',async()=>{
  const {publicKey,privateKey}=generateKeyPairSync('ed25519');
