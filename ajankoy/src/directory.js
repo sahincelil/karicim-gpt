@@ -1,4 +1,4 @@
-import { randomUUID, createHash } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
 import { agentIdFromPublicKey, verifyOwnerSignature, stableJson } from './identity.js';
 import { json, boundedString } from './http.js';
 
@@ -56,6 +56,7 @@ export function createDirectoryApi({ now = () => Date.now() } = {}) {
       const id=boundedString(body.agentId,'agent_id',100), agent=agents.get(id);
       if(!agent)return json(res,404,{error:'agent_not_found'});
       const signed=stableJson({action:'revoke',agentId:id,nonce:body.nonce});
+      if(!body.nonce || typeof body.nonce!=='string' || body.nonce.length>120)return json(res,400,{error:'invalid_revoke_nonce'});
       if(!verifyOwnerSignature(agent.publicKey,signed,String(body.signature||'')))return json(res,401,{error:'invalid_revoke_signature'});
       agent.status='revoked';agent.revokedAt=new Date(now()).toISOString();
       return json(res,200,{ok:true,revoked:true});
