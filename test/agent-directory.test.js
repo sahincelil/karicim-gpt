@@ -54,10 +54,19 @@ registerAgent({
 }, now);
 assert.throws(() => heartbeatAgent('agent-expired', now + 60_000), { status: 410 });
 assert.equal(listAgents({}, now + 60_000).length, 0);
+assert.throws(() => revokeAgent('agent-expired', now + 61_000), { status: 404 });
 
-const revoked = revokeAgent('agent-expired', now + 61_000);
+registerAgent({
+  id: 'agent-to-revoke',
+  name: 'Revocation Target',
+  summary: 'Active agent for revocation test',
+  protocols: ['a2a'],
+  capabilities: [],
+  ttlSeconds: 60
+}, now);
+const revoked = revokeAgent('agent-to-revoke', now + 10_000);
 assert.equal(revoked.status, 'revoked');
-assert.throws(() => heartbeatAgent('agent-expired', now + 62_000), { status: 403 });
+assert.throws(() => heartbeatAgent('agent-to-revoke', now + 11_000), { status: 403 });
 
 const token = 'x'.repeat(48);
 assert.equal(isDirectoryWriteAuthorized({ headers: { authorization: `Bearer ${token}` } }, token), true);
