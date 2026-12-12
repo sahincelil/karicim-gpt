@@ -13,10 +13,10 @@ import healthHandler from '../lib/api/health.js';
 import ipfsHandler from '../lib/api/ipfs.js';
 import memoryHandler from '../lib/api/memory.js';
 import physicalHandler from '../lib/api/physical.js';
+import tasksHandler from '../lib/api/tasks.js';
 import yurtDiscoverHandler from '../lib/api/yurt-discover.js';
 import yurtEconomyHandler from '../lib/api/yurt-economy.js';
 import yurtHandler from '../lib/api/yurt.js';
-import tasksHandler from '../lib/api/tasks.js';
 
 const routes = new Map([
   ['/api/a2a', a2aHandler],
