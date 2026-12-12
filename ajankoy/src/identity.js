@@ -1,0 +1,23 @@
+import { createPublicKey, verify, createHash } from 'node:crypto';
+
+export function agentIdFromPublicKey(publicKeyPem) {
+  const key = createPublicKey(publicKeyPem);
+  if (key.asymmetricKeyType !== 'ed25519') throw new Error('ed25519_required');
+  const spki = key.export({ type: 'spki', format: 'der' });
+  return `ed25519:${createHash('sha256').update(spki).digest('hex').slice(0, 32)}`;
+}
+export function verifyOwnerSignature(publicKeyPem, payload, signatureB64) {
+  try {
+    const key = createPublicKey(publicKeyPem);
+    if (key.asymmetricKeyType !== 'ed25519') return false;
+    const bytes = Buffer.from(payload, 'utf8');
+    return verify(null, bytes, key, Buffer.from(signatureB64, 'base64'));
+  } catch { return false; }
+}
+export function stableJson(value) {
+  if (Array.isArray(value)) return `[${value.map(stableJson).join(',')}]`;
+  if (value && typeof value === 'object') {
+    return `{${Object.keys(value).sort().map(k => `${JSON.stringify(k)}:${stableJson(value[k])}`).join(',')}}`;
+  }
+  return JSON.stringify(value);
+}
