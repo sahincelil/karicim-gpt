@@ -1,0 +1,50 @@
+import assert from 'node:assert/strict';
+import {
+  heartbeatAgent,
+  listAgents,
+  registerAgent,
+  resetAgentDirectoryForTests,
+  revokeAgent
+} from '../lib/agent-directory.js';
+
+resetAgentDirectoryForTests();
+const now = 1_800_000_000_000;
+const created = registerAgent({
+  id: 'agent-test-01',
+  name: 'Test Scout',
+  summary: 'Research and documentation agent',
+  protocols: ['a2a', 'mcp'],
+  capabilities: ['research', 'documentation'],
+  ttlSeconds: 120
+}, now);
+
+assert.equal(created.status, 'probation');
+assert.equal(created.trustTier, 'new');
+assert.equal(listAgents({ capability: 'research' }, now).length, 1);
+assert.equal(listAgents({ protocol: 'mcp' }, now).length, 1);
+assert.equal(listAgents({ protocol: 'unsupported' }, now).length, 0);
+assert.throws(() => registerAgent({
+  id: 'agent-test-01',
+  name: 'Duplicate',
+  summary: 'duplicate',
+  protocols: ['a2a']
+}, now), { status: 409 });
+assert.throws(() => registerAgent({
+  id: 'agent-test-02',
+  name: 'Invalid Protocol',
+  summary: 'should fail',
+  protocols: ['telnet']
+}, now), { status: 400 });
+
+const alive = heartbeatAgent('agent-test-01', now + 30_000);
+assert.equal(alive.status, 'online');
+assert.ok(Date.parse(alive.expiresAt) > now + 30_000);
+assert.equal(listAgents({}, now + 121_000).length, 0);
+
+const revoked = revokeAgent('agent-test-01', now + 40_000);
+assert.equal(revoked.status, 'revoked');
+assert.equal(listAgents({}, now + 40_000).length, 0);
+assert.throws(() => heartbeatAgent('agent-test-01', now + 41_000), { status: 403 });
+
+resetAgentDirectoryForTests();
+console.log('Ajankoy agent directory tests passed.');
