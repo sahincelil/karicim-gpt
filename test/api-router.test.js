@@ -19,7 +19,7 @@ const expectedRoutes = [
   '/api/memory',
   '/api/physical',
   '/api/tasks',
-    '/api/yurt-discover',
+  '/api/yurt-discover',
   '/api/yurt-economy',
   '/api/yurt'
 ];
