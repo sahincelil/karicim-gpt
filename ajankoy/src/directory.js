@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
-import { agentIdFromPublicKey, verifyOwnerSignature, registrationPayload, stableJson } from './identity.js';
+import { agentIdFromPublicKey, verifyOwnerSignature, registrationPayload } from './identity.js';
+import { stableJson } from './canonical.js';
 import { json, boundedString } from './http.js';
 
 const HEARTBEAT_TTL_MS = 90_000;
