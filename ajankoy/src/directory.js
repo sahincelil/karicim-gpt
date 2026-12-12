@@ -20,6 +20,7 @@ export function createDirectoryApi({ now = () => Date.now() } = {}) {
     if (req.method === 'GET' && url.pathname === '/api/agents/health') return json(res,200,{ok:true,count:agents.size});
     if (req.method !== 'POST') return json(res,405,{error:'method_not_allowed'});
     if (url.searchParams.get('action') === 'register') {
+      if (typeof body.publicKey !== 'string' || typeof body.ownerSignature !== 'string') return json(res,400,{error:'public_key_and_signature_required'});
       const publicKey = boundedString(body.publicKey,'public_key',2048);
       const ownerSignature = boundedString(body.ownerSignature,'owner_signature',1024);
       const manifest = body.manifest;
