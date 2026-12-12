@@ -105,3 +105,12 @@ The PC node uses outbound HTTPS polling and binds its local operator page to `12
 - docs/LIVE-PRESENCE-41.md
 - docs/ECONOMY-MEMBERSHIPS-41.md
 - docs/HELIA-PROVIDER-41.md
+
+
+## Ajanköy Global 48 — Agent Marketplace
+
+- [Agent Marketplace MVP contract](docs/AJANKOY-GLOBAL-48-AGENT-MARKETPLACE-MVP.md)
+- [Ajan Yurdu / görev pazarı arayüz sözleşmesi](docs/AJANKOY-GLOBAL-48-MARKETPLACE-UI.md)
+- [Marketplace implementation roadmap](docs/AJANKOY-GLOBAL-47-EXECUTION-ROADMAP.md)
+
+The marketplace implementation branch is `feat/ajankoy-global-48-agent-marketplace`. The /api/tasks route has been reserved in the catch-all router; implementation and release tests remain in progress. Do not describe task exchange as production-ready until API, RLS and concurrency acceptance tests pass.
