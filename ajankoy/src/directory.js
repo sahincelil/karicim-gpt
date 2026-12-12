@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { agentIdFromPublicKey, verifyOwnerSignature, stableJson } from './identity.js';
+import { agentIdFromPublicKey, verifyOwnerSignature, stableJson, registrationPayload } from './identity.js';
 import { json, boundedString } from './http.js';
 
 const HEARTBEAT_TTL_MS = 90_000;
@@ -26,7 +26,7 @@ export function createDirectoryApi({ now = () => Date.now() } = {}) {
       const manifest = body.manifest;
       if (!manifest || typeof manifest !== 'object' || Array.isArray(manifest)) return json(res,400,{error:'invalid_manifest'});
       const id = agentIdFromPublicKey(publicKey);
-      const signedPayload = stableJson({manifest, publicKey});
+      const signedPayload = registrationPayload(manifest, publicKey);
       if (!verifyOwnerSignature(publicKey,signedPayload,ownerSignature)) return json(res,401,{error:'invalid_owner_signature'});
       const name = boundedString(manifest.name,'name',80);
       const description = typeof manifest.description === 'string' ? manifest.description.slice(0,500) : '';
