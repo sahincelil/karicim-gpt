@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { generateKeyPairSync, sign } from 'node:crypto';
 import { createDirectoryApi } from '../src/directory.js';
-import { stableJson, registrationPayload, verifyOwnerSignature } from '../src/identity.js';
+import { registrationPayload, verifyOwnerSignature } from '../src/identity.js';
+import { stableJson } from '../src/canonical.js';
 
 function response() {
   return {
