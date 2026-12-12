@@ -1,6 +1,7 @@
 import { randomUUID, createHash } from 'node:crypto';
 import { json, boundedString } from './http.js';
-import { verifyOwnerSignature, stableJson } from './identity.js';
+import { verifyOwnerSignature } from './identity.js';
+import { stableJson } from './canonical.js';
 
 const STATES = new Set(['open','quoted','assigned','submitted','accepted','cancelled','disputed','expired']);
 export function createTaskApi({ directory, now = () => Date.now() } = {}) {
