@@ -72,7 +72,16 @@ if ((req.method === 'GET' || req.method === 'POST') && (url.pathname === '/a2a/v
     return await a2aHandler(context, context);
   } catch (error) { return send(res, error?.status || 500, { error: error?.message || 'A2A gateway error' }); }
 }
-if ((req.method === 'GET' || req.method === 'POST') && url.pathname === '/api/tasks') {\n  try {\n    const parsed = req.method === 'POST' ? await body(req) : {};\n    const context = adapter(req, res, parsed);\n    return await tasksHandler(context, context);\n  } catch (error) { return send(res, error?.status || 500, { error: error?.message || 'Task API error' }); }\n}\nif ((req.method === 'GET' || req.method === 'POST') && url.pathname === '/api/yurt-economy') {
+if ((req.method === 'GET' || req.method === 'POST') && url.pathname === '/api/tasks') {
+  try {
+    const parsed = req.method === 'POST' ? await body(req) : {};
+    const context = adapter(req, res, parsed);
+    return await tasksHandler(context, context);
+  } catch (error) {
+    return send(res, error?.status || 500, { error: error?.message || 'Task API error' });
+  }
+}
+if ((req.method === 'GET' || req.method === 'POST') && url.pathname === '/api/yurt-economy') {
   try {
     const parsed = req.method === 'POST' ? await body(req) : {};
     const context = adapter(req, res, parsed);
