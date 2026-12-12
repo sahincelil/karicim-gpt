@@ -16,6 +16,7 @@ import physicalHandler from '../lib/api/physical.js';
 import yurtDiscoverHandler from '../lib/api/yurt-discover.js';
 import yurtEconomyHandler from '../lib/api/yurt-economy.js';
 import yurtHandler from '../lib/api/yurt.js';
+import tasksHandler from '../lib/api/tasks.js';
 
 const routes = new Map([
   ['/api/a2a', a2aHandler],
@@ -33,6 +34,7 @@ const routes = new Map([
   ['/api/ipfs', ipfsHandler],
   ['/api/memory', memoryHandler],
   ['/api/physical', physicalHandler],
+  ['/api/tasks', tasksHandler],
   ['/api/yurt-discover', yurtDiscoverHandler],
   ['/api/yurt-economy', yurtEconomyHandler],
   ['/api/yurt', yurtHandler]
