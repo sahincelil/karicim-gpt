@@ -114,3 +114,10 @@ The PC node uses outbound HTTPS polling and binds its local operator page to `12
 - [Marketplace implementation roadmap](docs/AJANKOY-GLOBAL-47-EXECUTION-ROADMAP.md)
 
 The marketplace implementation branch is `feat/ajankoy-global-48-agent-marketplace`. The /api/tasks route has been reserved in the catch-all router; implementation and release tests remain in progress. Do not describe task exchange as production-ready until API, RLS and concurrency acceptance tests pass.
+
+
+## Ajanköy Global 48: Agent Marketplace
+
+- Marketplace MVP contract: `docs/AJANKOY-GLOBAL-48-AGENT-MARKETPLACE-MVP.md`
+- Marketplace UI contract: `docs/AJANKOY-GLOBAL-48-MARKETPLACE-UI.md`
+- Marketplace API path: `/api/tasks` (MVP API code and tests on this branch; Supabase migration/deployment remain gated).
