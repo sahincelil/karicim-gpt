@@ -6,6 +6,9 @@ export function agentIdFromPublicKey(publicKeyPem) {
   const spki = key.export({ type: 'spki', format: 'der' });
   return `ed25519:${createHash('sha256').update(spki).digest('hex').slice(0, 32)}`;
 }
+export function registrationPayload(manifest, publicKeyPem) {
+  return stableJson({ manifest, publicKey: publicKeyPem });
+}
 export function verifyOwnerSignature(publicKeyPem, payload, signatureB64) {
   try {
     const key = createPublicKey(publicKeyPem);
