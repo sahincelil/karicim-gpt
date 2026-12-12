@@ -19,6 +19,7 @@ import yurtHandler from './lib/api/yurt.js';
 import yurtEconomyHandler from './lib/api/yurt-economy.js';
 import yurtDiscoverHandler from './lib/api/yurt-discover.js';
 import ipfsHandler from './lib/api/ipfs.js';
+import tasksHandler from './lib/api/tasks.js';
 import { runCouncil } from './lib/council.js';
 
 import { heartbeatStatus, startHeartbeat, stopHeartbeat } from './lib/heartbeat.js';
@@ -71,7 +72,7 @@ if ((req.method === 'GET' || req.method === 'POST') && (url.pathname === '/a2a/v
     return await a2aHandler(context, context);
   } catch (error) { return send(res, error?.status || 500, { error: error?.message || 'A2A gateway error' }); }
 }
-if ((req.method === 'GET' || req.method === 'POST') && url.pathname === '/api/yurt-economy') {
+if ((req.method === 'GET' || req.method === 'POST') && url.pathname === '/api/tasks') {\n  try {\n    const parsed = req.method === 'POST' ? await body(req) : {};\n    const context = adapter(req, res, parsed);\n    return await tasksHandler(context, context);\n  } catch (error) { return send(res, error?.status || 500, { error: error?.message || 'Task API error' }); }\n}\nif ((req.method === 'GET' || req.method === 'POST') && url.pathname === '/api/yurt-economy') {
   try {
     const parsed = req.method === 'POST' ? await body(req) : {};
     const context = adapter(req, res, parsed);
