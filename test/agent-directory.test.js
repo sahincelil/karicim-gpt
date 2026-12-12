@@ -6,6 +6,7 @@ import {
   resetAgentDirectoryForTests,
   revokeAgent
 } from '../lib/agent-directory.js';
+import { isDirectoryWriteAuthorized } from '../api/agents.js';
 
 resetAgentDirectoryForTests();
 const now = 1_800_000_000_000;
@@ -39,12 +40,31 @@ assert.throws(() => registerAgent({
 const alive = heartbeatAgent('agent-test-01', now + 30_000);
 assert.equal(alive.status, 'online');
 assert.ok(Date.parse(alive.expiresAt) > now + 30_000);
-assert.equal(listAgents({}, now + 121_000).length, 0);
+assert.equal(listAgents({}, now + 121_000).length, 1);
+assert.equal(listAgents({}, now + 151_000).length, 0);
+assert.throws(() => heartbeatAgent('agent-test-01', now + 151_000), { status: 404 });
 
-const revoked = revokeAgent('agent-test-01', now + 40_000);
+registerAgent({
+  id: 'agent-expired',
+  name: 'Expired Agent',
+  summary: 'Should not revive',
+  protocols: ['a2a'],
+  capabilities: [],
+  ttlSeconds: 60
+}, now);
+assert.throws(() => heartbeatAgent('agent-expired', now + 60_000), { status: 410 });
+assert.equal(listAgents({}, now + 60_000).length, 0);
+
+const revoked = revokeAgent('agent-expired', now + 61_000);
 assert.equal(revoked.status, 'revoked');
-assert.equal(listAgents({}, now + 40_000).length, 0);
-assert.throws(() => heartbeatAgent('agent-test-01', now + 41_000), { status: 403 });
+assert.throws(() => heartbeatAgent('agent-expired', now + 62_000), { status: 403 });
+
+const token = 'x'.repeat(48);
+assert.equal(isDirectoryWriteAuthorized({ headers: { authorization: `Bearer ${token}` } }, token), true);
+assert.equal(isDirectoryWriteAuthorized({ headers: { authorization: 'Bearer wrong' } }, token), false);
+assert.equal(isDirectoryWriteAuthorized({ headers: {} }, token), false);
+assert.equal(isDirectoryWriteAuthorized({ headers: { authorization: `Bearer ${token}` } }, 'short'), false);
+assert.equal(isDirectoryWriteAuthorized({ headers: { authorization: `Bearer ${token}` } }, undefined), false);
 
 resetAgentDirectoryForTests();
 console.log('Ajankoy agent directory tests passed.');
