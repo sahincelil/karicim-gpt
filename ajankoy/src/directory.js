@@ -22,7 +22,10 @@ export function createDirectoryApi({ now = () => Date.now() } = {}) {
     if (req.method !== 'POST') return json(res,405,{error:'method_not_allowed'});
     if (url.searchParams.get('action') === 'register') {
       if (typeof body.publicKey !== 'string' || typeof body.ownerSignature !== 'string') return json(res,400,{error:'public_key_and_signature_required'});
-      const publicKey = boundedString(body.publicKey,'public_key',2048);
+      // Preserve the exact PEM bytes: the owner signature covers this exact string.
+      // Trimming it here changes the signed payload and makes valid registrations fail.
+      if (!body.publicKey.trim() || body.publicKey.length > 2048) return json(res,400,{error:'invalid_public_key'});
+      const publicKey = body.publicKey;
       const ownerSignature = boundedString(body.ownerSignature,'owner_signature',1024);
       const manifest = body.manifest;
       if (!manifest || typeof manifest !== 'object' || Array.isArray(manifest)) return json(res,400,{error:'invalid_manifest'});
